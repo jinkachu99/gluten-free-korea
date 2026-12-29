@@ -47,16 +47,34 @@ export function createStaticServer(directory = dist) {
         return;
       }
 
-      res.writeHead(200, {
+      if (res.destroyed) return;
+      const headers = {
         'Content-Type': types[extname(path)] || 'application/octet-stream',
         'Content-Length': info.size,
         'X-Content-Type-Options': 'nosniff',
         'Cache-Control': path.startsWith(resolve(root, 'assets') + sep)
           ? 'public, max-age=31536000, immutable'
           : 'no-cache',
+      };
+      if (req.method === 'HEAD') {
+        res.writeHead(200, headers).end();
+        return;
+      }
+
+      const stream = createReadStream(path);
+      res.once('close', () => {
+        if (!res.writableEnded) stream.destroy();
       });
-      if (req.method === 'HEAD') res.end();
-      else createReadStream(path).on('error', () => res.destroy()).pipe(res);
+      stream.once('error', () => {
+        if (res.destroyed) return;
+        if (res.headersSent) res.destroy();
+        else res.writeHead(500).end();
+      });
+      stream.once('open', () => {
+        if (res.destroyed) return;
+        res.writeHead(200, headers);
+        stream.pipe(res);
+      });
     } catch {
       if (!res.headersSent) res.writeHead(500).end();
       else res.destroy();
