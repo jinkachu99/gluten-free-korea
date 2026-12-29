@@ -1,0 +1,36 @@
+import { alternatives, cardClosing, cardModes, cardTitle, ingredients, type CardMode } from './data/travel.ts';
+import { dishes, type Category, type Status } from './data/dishes.ts';
+import { areas, places, safetyLevels } from './data/places.ts';
+
+type Area = typeof areas[number];
+type Safety = typeof safetyLevels[number];
+
+export function filterDishes(query: string, status: Status | 'All', category: Category | 'All') {
+  const terms = query.toLowerCase().normalize('NFKC').trim().split(/\s+/).filter(Boolean);
+  return dishes.filter((dish) => {
+    const searchText = [dish.name, dish.korean, dish.romanized].join(' ').toLowerCase().normalize('NFKC');
+    return (status === 'All' || dish.status === status)
+      && (category === 'All' || dish.category === category)
+      && terms.every((term) => searchText.includes(term));
+  });
+}
+
+export function filterPlaces(area: Area | 'All', safety: Safety | 'All') {
+  return places.filter((place) => (area === 'All' || place.area === area) && (safety === 'All' || place.safety === safety));
+}
+
+export function koreanCardText(mode: CardMode) {
+  const { korean, prep } = cardModes[mode];
+  return [cardTitle, korean, prep, '피해야 할 재료: ' + ingredients.map(([term]) => term).join(', '),
+    '대신 먹을 수 있는 음식: ' + alternatives.map(([term]) => term).join(', '), cardClosing].join('\n\n');
+}
+
+export async function copyText(text: string, clipboard: Pick<Clipboard, 'writeText'> | undefined) {
+  try {
+    if (!clipboard) return false;
+    await clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
