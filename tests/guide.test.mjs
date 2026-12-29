@@ -31,6 +31,7 @@ test('the two dining card modes share ingredients but give different prep direct
   }
   assert.match(strict, /셀리악병.*아주 적은 양/);
   assert.match(strict, /깨끗한 조리도구와 불판/);
+  assert.match(strict, /밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 튀김기름을 함께 사용하지 말아 주세요/);
   assert.doesNotMatch(sensitive, /셀리악병|깨끗한 조리도구/);
 });
 

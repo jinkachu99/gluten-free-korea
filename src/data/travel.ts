@@ -13,8 +13,8 @@ export const cardModes = {
     detail: 'No cross-contact',
     korean: '저는 셀리악병이 있어서 글루텐을 먹으면 몸이 아픕니다. 아주 적은 양도 먹을 수 없습니다.',
     english: 'I have celiac disease and get sick if I eat gluten, even in very small amounts.',
-    prep: '아래 재료가 들어간 음식은 먹을 수 없습니다. 양념이나 육수의 재료도 확인해 주세요. 깨끗한 조리도구와 불판을 사용해 주시고, 밀가루 음식과 같은 기름에 튀기지 말아 주세요.',
-    prepEnglish: 'Please check sauces and broths too. Use clean utensils and a clean grill, and do not use oil shared with wheat-containing foods.',
+    prep: '아래 재료가 들어간 음식은 먹을 수 없습니다. 양념이나 육수의 재료도 확인해 주세요. 깨끗한 조리도구와 불판을 사용해 주세요. 밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 튀김기름을 함께 사용하지 말아 주세요.',
+    prepEnglish: 'I cannot eat foods with the ingredients below. Please check sauces and broths too. Use clean utensils and a clean grill. Do not share utensils, grills or frying oil with foods containing gluten, including wheat and barley.',
   },
   sensitive: {
     label: 'Gluten-Intolerant',
