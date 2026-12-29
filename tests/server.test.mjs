@@ -26,6 +26,7 @@ async function withServer(t) {
 test('static server streams an existing file, responds to HEAD, and rejects a missing asset', async (t) => {
   const { directory, url } = await withServer(t);
   await writeFile(join(directory, 'index.html'), 'Travel guide');
+  await writeFile(join(directory, '404.html'), 'Page not found');
   const response = await fetch(url + '/');
   assert.equal(response.status, 200);
   assert.equal(await response.text(), 'Travel guide');
@@ -34,6 +35,9 @@ test('static server streams an existing file, responds to HEAD, and rejects a mi
   assert.equal(head.headers.get('content-length'), '12');
   assert.equal(await head.text(), '');
   assert.equal((await fetch(url + '/missing.png')).status, 404);
+  const missingPage = await fetch(url + '/unknown-page');
+  assert.equal(missingPage.status, 404);
+  assert.equal(await missingPage.text(), 'Page not found');
 });
 
 test('interrupted downloads release the open file descriptor', { skip: process.platform !== 'linux' }, async (t) => {

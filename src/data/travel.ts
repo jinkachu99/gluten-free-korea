@@ -1,6 +1,9 @@
 export const ingredients = [
   ['밀·밀가루', 'Wheat / wheat flour'], ['보리', 'Barley'], ['호밀', 'Rye'], ['간장', 'Regular soy sauce'],
-  ['고추장', 'Gochujang'], ['된장', 'Doenjang'], ['쌈장', 'Ssamjang'], ['보리차', 'Barley tea'],
+  ['고추장', 'Red chili paste'], ['된장', 'Fermented soybean paste'], ['쌈장', 'Soybean dipping paste'], ['보리차', 'Barley tea'],
+  ['국간장·맛간장', 'Soup / seasoned soy sauce'], ['부침가루', 'Pancake flour mix'],
+  ['다시다·복합조미료', 'Stock powder / seasoning mixes'], ['어묵·맛살', 'Fish cake / imitation crab'],
+  ['물엿·엿기름·맥아', 'Syrup unless verified / barley malt'], ['귀리', 'Oats unless verified gluten-free'],
 ] as const;
 
 export const alternatives = [
@@ -10,42 +13,48 @@ export const alternatives = [
 export const cardModes = {
   strict: {
     label: 'Celiac / Strict',
-    detail: 'No cross-contact',
-    korean: '저는 셀리악병이 있어서 글루텐을 먹으면 몸이 아픕니다. 아주 적은 양도 먹을 수 없습니다.',
-    english: 'I have celiac disease and get sick if I eat gluten, even in very small amounts.',
-    prep: '아래 재료가 들어간 음식은 먹을 수 없습니다. 양념이나 육수의 재료도 확인해 주세요. 깨끗한 조리도구와 불판을 사용해 주세요. 밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 튀김기름을 함께 사용하지 말아 주세요.',
-    prepEnglish: 'I cannot eat foods with the ingredients below. Please check sauces and broths too. Use clean utensils and a clean grill. Do not share utensils, grills or frying oil with foods containing gluten, including wheat and barley.',
+    detail: 'Even small traces from shared cookware or oil matter',
+    koreanLabel: '셀리악병 안내',
+    korean: '저는 셀리악병이 있어서 아주 적은 양도 먹을 수 없습니다.',
+    english: 'I have celiac disease and get sick even from very small amounts.',
+    childKorean: '제 아이가 셀리악병이 있어서 아주 적은 양도 먹을 수 없습니다.',
+    childEnglish: 'My child has celiac disease and gets sick even from very small amounts.',
+    prep: '양념과 육수도 확인해 주세요. 깨끗한 조리도구와 불판을 사용해 주세요. 밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 프라이팬, 냄비, 도마, 튀김기름을 함께 쓰거나 국수 삶은 물을 재사용하지 말아 주세요.',
+    prepEnglish: 'Check sauces and broth. Use clean utensils, grills, pans, pots and cutting boards. Do not share any of these or frying oil with gluten-containing foods, and do not reuse noodle cooking water.',
   },
   sensitive: {
     label: 'Gluten-Intolerant',
     detail: 'Avoid gluten ingredients',
-    korean: '저는 글루텐을 먹으면 몸이 불편해집니다. 밀, 보리, 호밀과 이 재료가 들어간 음식을 먹을 수 없습니다.',
-    english: 'I feel unwell if I eat gluten. I cannot eat wheat, barley, rye or foods made with these ingredients.',
+    koreanLabel: '글루텐 불내증 안내',
+    korean: '저는 글루텐을 먹으면 몸이 불편해집니다.',
+    english: 'I feel unwell if I eat gluten.',
+    childKorean: '제 아이는 글루텐을 먹으면 몸이 불편해집니다.',
+    childEnglish: 'My child feels unwell after eating gluten.',
     prep: '아래 재료는 빼 주세요. 이미 양념이나 육수에 들어 있다면 알려 주세요.',
     prepEnglish: 'Please leave out the ingredients below. Let me know if they are already in the seasoning or broth.',
   },
 } as const;
 
 export type CardMode = keyof typeof cardModes;
-export const cardTitle = '저는 글루텐을 먹을 수 없어요';
+export const audiences = ['For myself', 'For my child'] as const;
+export type Audience = typeof audiences[number];
+export const cardIntros = {
+  'For myself': {
+    title: '저는 밀가루·보리·호밀(글루텐)을 먹을 수 없어요',
+    englishTitle: 'I can’t eat wheat flour, barley or rye (gluten).',
+  },
+  'For my child': {
+    title: '제 아이는 글루텐을 먹을 수 없어요(밀가루·보리·호밀).',
+    englishTitle: 'My child can’t eat wheat flour, barley or rye (gluten).',
+  },
+} as const;
 export const cardClosing = '확실하지 않으시면 알려 주세요. 도와주셔서 감사합니다!';
 
 export const essentials = [
-  { icon: 'bottle', name: 'Check the sauces', korean: '간장 · 고추장', note: 'Soy sauce and gochujang can hide wheat or barley, even in dishes without noodles.' },
-  { icon: 'cup', name: 'Ask for plain water', korean: '보리차', note: 'Complimentary tea is often barley tea. Ask for bottled water (생수) instead.' },
+  { icon: 'bottle', name: 'Check the sauces', korean: '간장 · 고추장', note: 'Soy sauce and gochujang (Korean red chili paste) can hide wheat or barley, even in dishes without noodles.' },
+  { icon: 'cup', name: 'Ask for plain water', korean: '그냥 물(정수기 물) 또는 생수', note: 'Complimentary tea is often barley tea. Ask for plain filtered water or bottled water; the latter may cost extra.' },
   { icon: 'map', name: 'Save two apps', korean: '네이버 지도 · 파파고', note: 'Use Naver Map to find places and Papago’s camera to help read labels.' },
 ] as const;
-
-export const groceries = [
-  { name: 'Roasted sweet potato', korean: '군고구마', stores: 'Selected CU · GS25', note: 'Look for a whole, unseasoned potato; skip flavored or glazed versions.' },
-  { name: 'Soft-boiled eggs', korean: '감동란', stores: 'CU · GS25 · 7-Eleven', note: 'Check the current packet for seasonings, marinade and allergen advice.' },
-  { name: 'Plain roasted seaweed', korean: '구운 김', stores: 'Convenience stores · Emart', note: 'Choose plain sheets with no soy-based coating or flavored seasoning.' },
-  { name: 'Plain puffed rice', korean: '쌀 뻥튀기', stores: 'Emart · Lotte Mart', note: 'Choose a clearly labeled rice-only version; puffed snacks can also use wheat or barley.' },
-  { name: 'Corn silk tea', korean: '옥수수수염차', stores: 'CU · GS25 · 7-Eleven', note: 'Ingredients vary: check that there is no added barley or malt.' },
-  { name: 'Bananas & fruit cups', korean: '바나나 · 컵과일', stores: 'Convenience stores · supermarkets', note: 'Whole fruit is simplest. For fruit cups, check toppings or syrups.' },
-  { name: 'Plain Greek yogurt', korean: '플레인 그릭 요거트', stores: 'Emart · Lotte Mart', note: 'Pick plain yogurt without granola, cookie pieces or mix-in toppings.' },
-  { name: 'Certified gluten-free tamari', korean: '글루텐 프리 타마리 간장', stores: 'Larger Emart stores · Coupang', note: 'Check the exact bottle for a gluten-free label; tamari is not always gluten-free.' },
-];
 
 export const phrases = [
   { korean: '저는 글루텐을 먹을 수 없어요.', romanized: 'Jeoneun geulluteneul meogeul su eopseoyo.', english: 'I can’t eat gluten.' },
@@ -56,10 +65,15 @@ export const phrases = [
   { korean: '양념하지 않은 고기로 주세요.', romanized: 'Yangnyeomhaji aneun gogiro juseyo.', english: 'Unmarinated meat, please.' },
   { korean: '깨끗한 불판과 집게를 써 주실 수 있나요?', romanized: 'Kkaekkeuthan bulpangwa jipgereul sseo jusil su innayo?', english: 'Could you use a clean grill and tongs?' },
   { korean: '보리차 말고 생수로 주세요.', romanized: 'Boricha malgo saengsuro juseyo.', english: 'Bottled water, not barley tea, please.' },
+  { korean: '글루텐프리 표시가 있는 제품은 어디에 있나요?', romanized: 'Geulluten peuri pyosiga inneun jepumeun eodie innayo?', english: 'Where are the products labeled gluten-free?' },
+  { korean: '원재료명과 알레르기 표시를 보여 주시겠어요?', romanized: 'Wonjaeryomyeonggwa allereugi pyosireul boyeo jusigesseoyo?', english: 'Could you show me the ingredients and allergen label?' },
+  { korean: '밀을 사용한 제품과 같은 시설에서 만들었나요?', romanized: 'Mireul sayonghan jepumgwa gateun siseoreseo mandeureonnayo?', english: 'Was this made in a facility that also uses wheat?' },
 ];
 
 export const travelTips = [
   { name: 'Save places in Naver Map', note: 'Paste the Korean search term and check the address and hours before travelling.', href: 'https://map.naver.com/' },
+  { name: 'Try KakaoMap too', note: 'Search by Korean name or street address to cross-check hours and get directions.', href: 'https://map.kakao.com/' },
   { name: 'Translate with Papago', note: 'Use the camera for labels and menus. Ask staff to verify anything unclear.', href: 'https://papago.naver.com/' },
   { name: 'Pack a backup', note: 'Carry a snack and single-serve gluten-free tamari; ask before using it in a restaurant.' },
+  { name: 'Name the ingredients', note: 'If staff do not know “gluten” or “celiac,” say that even a little wheat flour, barley or rye will make you very sick. Name the sauces too, rather than calling celiac disease an allergy.' },
 ];

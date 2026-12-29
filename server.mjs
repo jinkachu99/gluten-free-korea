@@ -37,9 +37,12 @@ export function createStaticServer(directory = dist) {
     }
 
     try {
+      let status = 200;
+      if (path === root) path = resolve(root, 'index.html');
       let info = await stat(path).catch(() => null);
-      if (!info?.isFile() && !extname(path)) {
-        path = resolve(root, 'index.html');
+      if (!info?.isFile()) {
+        status = 404;
+        path = resolve(root, '404.html');
         info = await stat(path).catch(() => null);
       }
       if (!info?.isFile()) {
@@ -57,7 +60,7 @@ export function createStaticServer(directory = dist) {
           : 'no-cache',
       };
       if (req.method === 'HEAD') {
-        res.writeHead(200, headers).end();
+        res.writeHead(status, headers).end();
         return;
       }
 
@@ -72,7 +75,7 @@ export function createStaticServer(directory = dist) {
       });
       stream.once('open', () => {
         if (res.destroyed) return;
-        res.writeHead(200, headers);
+        res.writeHead(status, headers);
         stream.pipe(res);
       });
     } catch {

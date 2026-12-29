@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { areas } from '../src/data/places.ts';
-import { copyText, filterDishes, filterPlaces, koreanCardText } from '../src/guide.ts';
+import { copyText, filterDishes, filterGroceries, filterPlaces, koreanCardText } from '../src/guide.ts';
 
 test('dish search matches English, Hangul and romanization and combines filters', () => {
   for (const query of [' Pork belly ', '삼겹살', ' SAMGYEOPSAL ']) {
@@ -22,6 +22,23 @@ test('venue filters combine area and safety and can return no places', () => {
   assert.deepEqual(filterPlaces('Jeju', 'Dedicated GF'), []);
 });
 
+test('dish search also matches ingredient names in Korean and English', () => {
+  for (const query of ['간장', 'SOY SAUCE']) {
+    const matching = filterDishes(query, 'Caution / Ask', 'All').map((dish) => dish.korean);
+    for (const name of ['불고기 · 갈비', '잡채', '미역국']) assert.ok(matching.includes(name));
+  }
+  assert.equal(filterDishes('생선구이', 'Safe', 'All').length, 0);
+  assert.ok(filterDishes('생선구이', 'Caution / Ask', 'All')[0].tip[0].includes('소금만 뿌려 구워 주세요.'));
+});
+
+test('grocery filters show all items, combine conditions and handle no matches', () => {
+  assert.ok(filterGroceries('All', 'All').length > 8);
+  const snacks = filterGroceries('Convenience store', 'Snack');
+  assert.ok(snacks.some((item) => item.korean.includes('포카칩 오리지널')));
+  assert.ok(snacks.every((item) => item.type === 'Snack' && item.storeTypes.includes('Convenience store')));
+  assert.deepEqual(filterGroceries('Online', 'Drink'), []);
+});
+
 test('the two dining card modes share ingredients but give different prep directions', () => {
   const strict = koreanCardText('strict');
   const sensitive = koreanCardText('sensitive');
@@ -31,8 +48,17 @@ test('the two dining card modes share ingredients but give different prep direct
   }
   assert.match(strict, /셀리악병.*아주 적은 양/);
   assert.match(strict, /깨끗한 조리도구와 불판/);
-  assert.match(strict, /밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 튀김기름을 함께 사용하지 말아 주세요/);
+  assert.match(strict, /밀·보리 등 글루텐이 들어간 음식과 조리도구, 불판, 프라이팬, 냄비, 도마, 튀김기름을 함께 쓰거나 국수 삶은 물을 재사용하지 말아 주세요/);
   assert.doesNotMatch(sensitive, /셀리악병|깨끗한 조리도구/);
+});
+
+test('the Korean card explains gluten up front and can speak for a child in either mode', () => {
+  assert.match(koreanCardText('strict'), /^저는 밀가루·보리·호밀\(글루텐\)/);
+  const child = koreanCardText('strict', 'For my child');
+  assert.match(child, /^제 아이는 글루텐을 먹을 수 없어요\(밀가루·보리·호밀\)/);
+  assert.match(child, /제 아이가 셀리악병이 있어서/);
+  for (const term of ['국간장·맛간장', '부침가루', '다시다', '물엿·엿기름', '어묵·맛살', '귀리']) assert.ok(child.includes(term));
+  assert.doesNotMatch(koreanCardText('sensitive', 'For my child'), /셀리악병/);
 });
 
 test('copy reports clipboard success, unavailability and rejection', async () => {
