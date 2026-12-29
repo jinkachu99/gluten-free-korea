@@ -6,6 +6,7 @@ import { copyText, filterDishes, filterGroceries, koreanCardText } from './guide
 import { Finder } from './finder.tsx';
 import { Navigation, PageLink } from './links.tsx';
 import { isPage, normalizePath, pages, titles, type Page } from './routes.ts';
+import { updatePageHead } from './seo.ts';
 import { SubmitPage } from './submit.tsx';
 import { ReviewPage } from './review.tsx';
 
@@ -79,10 +80,10 @@ function Essentials() {
   </div>;
 }
 
-function SectionHeading({ number, label, title, children }: { number: string; label: string; title: string; children: ReactNode }) {
+function SectionHeading({ number, label, title, children, heading: Heading = 'h1' }: { number: string; label: string; title: string; children: ReactNode; heading?: 'h1' | 'h2' }) {
   return <div className="section-heading">
     <p className="eyebrow"><span className="section-number">{number}</span> {label}</p>
-    <h2>{title}</h2>
+    <Heading>{title}</Heading>
     <p>{children}</p>
   </div>;
 }
@@ -134,24 +135,24 @@ function DiningCard({ mode, audience, koreanOnly = false }: { mode: CardMode; au
   const child = audience === 'For my child';
   return <article className="dining-card">
     <div className="card-kicker"><Icon name="card" /> {koreanOnly ? <b lang="ko">식사 안내 카드</b> : 'KOREAN DINING CARD'} <span lang={koreanOnly ? 'ko' : undefined}>{koreanOnly ? content.koreanLabel : content.label}</span></div>
-    <h3 lang="ko">{intro.title}</h3>
+    <h2 lang="ko">{intro.title}</h2>
     {!koreanOnly && <p className="card-english">{intro.englishTitle}</p>}
     <p lang="ko" className="card-korean">{child ? content.childKorean : content.korean}</p>
     {!koreanOnly && <p className="card-translation">{child ? content.childEnglish : content.english}</p>}
     <p lang="ko" className="card-korean">{content.prep}</p>
     {!koreanOnly && <p className="card-translation">{content.prepEnglish}</p>}
     <div className="card-ingredients">
-      <IngredientList title="피해야 할 재료" subtitle={koreanOnly ? undefined : 'Please avoid'} items={ingredients} className="avoid-list" />
-      <IngredientList title="대신 먹을 수 있는 음식" subtitle={koreanOnly ? undefined : child ? 'Instead, my child can eat' : 'Instead, I can eat'} items={alternatives} className="alternative-list" />
+      <IngredientList title="피해야 할 재료" lang="ko" subtitle={koreanOnly ? undefined : 'Please avoid'} items={ingredients} className="avoid-list" heading="h3" />
+      <IngredientList title="대신 먹을 수 있는 음식" lang="ko" subtitle={koreanOnly ? undefined : child ? 'Instead, my child can eat' : 'Instead, I can eat'} items={alternatives} className="alternative-list" heading="h3" />
     </div>
     <p className="card-thanks" lang="ko">{cardClosing}</p>
     {!koreanOnly && <p className="card-translation">Please tell me if you are unsure. Thank you for helping!</p>}
   </article>;
 }
 
-function IngredientList({ title, subtitle, items, className }: { title: string; subtitle?: string; items: ReadonlyArray<readonly [string, string]>; className: string }) {
+function IngredientList({ title, lang, subtitle, items, className, heading: Heading = 'h2' }: { title: string; lang?: 'ko'; subtitle?: string; items: ReadonlyArray<readonly [string, string]>; className: string; heading?: 'h2' | 'h3' }) {
   return <div className={className}>
-    <h4><span lang="ko">{title}</span>{subtitle && <small>{subtitle}</small>}</h4>
+    <Heading className="ingredient-title"><span lang={lang}>{title}</span>{subtitle && <small>{subtitle}</small>}</Heading>
     <ul>{items.map(([kr, en]) => <li key={kr}><b lang="ko">{kr}</b>{subtitle && <> <span>{en}</span></>}</li>)}</ul>
   </div>;
 }
@@ -244,7 +245,7 @@ function Dishes() {
   const snackSearch = /\bsnacks?\b/i.test(query);
 
   return <section id="dishes" className="section"><div className="wrap">
-    <SectionHeading number="02" label="ORDER WITH CONFIDENCE" title="Korean Dishes & Sauces">
+    <SectionHeading number="02" label="ORDER WITH CONFIDENCE" title="Korean Dishes & Sauces" heading="h2">
       Search by dish or ingredient, in English, Korean or Korean words written in English letters. Even for dishes that are usually gluten-free when plain, ask staff to confirm ingredients and equipment.
     </SectionHeading>
     <div className="filter-bar">
@@ -270,7 +271,7 @@ function Grocery() {
       Start with simple ingredients. Stock and recipes can vary by shop, so check the exact package every time.
     </SectionHeading>
     <aside className="label-guide">
-      <div className="label-intro"><p className="eyebrow"><Icon name="bag" /> LABEL LESSON</p><h3>How to Read a Korean Label</h3>
+      <div className="label-intro"><p className="eyebrow"><Icon name="bag" /> LABEL LESSON</p><h2>How to Read a Korean Label</h2>
         <p>Korea’s <a href="https://www.mfds.go.kr/brd/m_205/view.do?seq=14968">MFDS rules</a> list 22 allergens, including <b lang="ko">밀</b> (wheat) and <b lang="ko">메밀</b> (buckwheat). Barley, rye, oats and gluten are not on that list. Buckwheat is naturally gluten-free but is its own allergen.</p>
         <p>Read <b lang="ko">원재료명</b> (ingredients) for <b lang="ko">보리</b> (barley), <b lang="ko">호밀</b> (rye) and the terms below, even if the allergen box doesn’t flag wheat.</p>
       </div>
@@ -279,7 +280,7 @@ function Grocery() {
       <dl className="label-terms">{labelTerms.map(([korean, english]) => <div key={korean}><dt lang="ko">{korean}</dt><dd>{english}</dd></div>)}</dl>
       <p className="label-cert">A <b lang="ko">무글루텐</b> or “gluten-free” claim must meet Korea’s <a href="https://www.law.go.kr/LSW/cgmExpcInfoP.do?cgmExpcDatSeq=2406647&amp;ofiClsCd=350123">20 mg/kg (20 ppm) or less standard</a> and eligible ingredient rules. Look for the <a href="https://kgfc.krfa.or.kr/">Korea Gluten-Free Certification (KGFC) mark</a> (<span lang="ko">글루텐프리 인증 마크</span>) from the Korea Rice Foodstuffs Association (<span lang="ko">한국쌀가공식품협회</span>).</p>
     </aside>
-    <aside className="inline-notice watch-out"><h3>Watch Out at Convenience Stores</h3><ul>
+    <aside className="inline-notice watch-out"><h2>Watch Out at Convenience Stores</h2><ul>
       {convenienceWarnings.map(([korean, english]) => <li key={korean}><b lang="ko">{korean}</b> — {english}</li>)}
       <li><b lang="ko">도시락</b> — Packaged lunch boxes often contain soy sauce, seasoned sides or breading. Don’t assume a plain-looking rice meal is gluten-free.</li>
     </ul></aside>
@@ -289,13 +290,13 @@ function Grocery() {
     </div>
     <p className="result-count" aria-live="polite">{results.length} {results.length === 1 ? 'item' : 'items'}</p>
     {results.length > 0 ? <div className="grid four">{results.map((item) => <article className="guide-card grocery-card" key={item.name}>
-      <span className="store-label">{item.stores}</span><h3>{item.name}</h3><p lang="ko" className="local-name">{item.korean}</p><p>{item.note}</p>
+      <span className="store-label">{item.stores}</span><h2>{item.name}</h2><p lang="ko" className="local-name">{item.korean}</p><p>{item.note}</p>
     </article>)}</div> : <div className="empty"><p>No items match these filters.</p><button type="button" className="button secondary" onClick={() => { setStore('All'); setType('All'); }}>Reset grocery filters</button></div>}
     <aside className="meal-plan">
-      <h3>One-week meal ideas for families</h3>
+      <h2>One-week meal ideas for families</h2>
       <p>Mix and match with verified labels and clean cookware. If a restaurant can’t confirm preparation, use your backup meal.</p>
       <div className="grid three">{mealPlan.map((meal) => <article className="guide-card" key={meal.days}>
-        <h4>{meal.days}</h4>
+        <h3>{meal.days}</h3>
         <p><b>Breakfast:</b> {meal.breakfast}</p><p><b>Lunch:</b> {meal.lunch}</p><p><b>Dinner:</b> {meal.dinner}</p><p><b>Snacks:</b> {meal.snack}</p>
       </article>)}</div>
     </aside>
@@ -308,7 +309,7 @@ function Tips() {
       Tap to copy the Korean for a restaurant or grocery-store question.
     </SectionHeading>
     <div className="grid two">{phrases.map(({ korean, romanized, english }) => <article className="phrase" key={korean}>
-      <div><h3 lang="ko">{korean}</h3><p className="romanized">{romanized}</p><p>{english}</p></div>
+      <div><h2 lang="ko">{korean}</h2><p className="romanized">{romanized}</p><p>{english}</p></div>
       <CopyButton value={korean} description={'Copy: ' + english} className="phrase-copy" />
     </article>)}</div>
     <div className="grid two travel-tips">
@@ -316,7 +317,7 @@ function Tips() {
       <IngredientList title="Foods to ask about instead" subtitle="Alternatives" items={alternatives} className="guide-card" />
     </div>
     <div className="grid three travel-tips">{travelTips.map((tip) => <article className="guide-card" key={tip.name}>
-      <h3>{'href' in tip ? <a className="text-link" href={tip.href}>{tip.name}</a> : tip.name}</h3><p>{tip.note}</p>
+      <h2>{'href' in tip ? <a className="text-link" href={tip.href}>{tip.name}</a> : tip.name}</h2><p>{tip.note}</p>
     </article>)}</div>
   </div></section>;
 }
@@ -330,7 +331,7 @@ export function App({ initialPage = '/' }: { initialPage?: string }) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   useEffect(() => {
-    document.title = (isPage(page) ? titles[page] : 'Page not found') + ' | Gluten-Free Korea';
+    updatePageHead(document, page);
   }, [page]);
   function navigate(path: string) {
     if (window.location.pathname !== path || window.location.hash) window.history.pushState(null, '', path);
@@ -341,7 +342,7 @@ export function App({ initialPage = '/' }: { initialPage?: string }) {
   const content: Record<Page, ReactNode> = {
     '/': <Finder CopyButton={CopyButton} />,
     '/dining-card': <CardSection />,
-    '/dishes': <><Essentials /><Dishes /></>,
+    '/dishes': <><h1 className="visually-hidden">Gluten-free dishes in Korea</h1><Essentials /><Dishes /></>,
     '/grocery': <Grocery />,
     '/phrases': <Tips />,
     '/submit': <SubmitPage />,
