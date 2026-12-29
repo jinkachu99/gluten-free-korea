@@ -44,7 +44,7 @@
   .section { padding-block: clamp(54px, 6.5vw, 92px); border-top: 1px solid var(--border); }
   .tinted { background: #f4f1eb; }
   .section-heading { margin-bottom: 26px; max-width: 670px; }
-  .section-heading h2 { margin-block: 12px; font-size: clamp(30px, 4vw, 51px); letter-spacing: -.05em; font-weight: 800; }
+  .section-heading :is(h1, h2) { margin-block: 12px; font-size: clamp(30px, 4vw, 51px); letter-spacing: -.05em; font-weight: 800; }
   .section-heading > p:last-child { color: var(--muted); }
   .section-heading a, .text-link { text-underline-offset: 3px; }
   .section-heading a:hover, .text-link:hover { color: var(--accent-dark); }
@@ -89,7 +89,7 @@
   .essentials-heading > span { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: .12em; }
   .essential { display: flex; align-items: flex-start; gap: 13px; padding: 18px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
   .icon-tile { display: grid; place-items: center; width: 37px; height: 37px; flex: none; border-radius: 7px; background: #f8e9e1; color: var(--accent-dark); }
-  .essential h3, .guide-card h3, .phrase h3 { font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
+  .essential h3, .guide-card h3, .grocery-card h2, .phrase h2, .travel-tips .guide-card > h2:not(.ingredient-title) { font-size: 17px; font-weight: 800; letter-spacing: -.025em; }
   .essential p { font-size: 13px; color: var(--muted); }
   .essential .essential-korean { color: var(--accent-dark); font-weight: 600; margin: 3px 0 6px; }
 
@@ -107,15 +107,16 @@
   .dining-card { border: 1px solid #dbcaba; border-radius: 12px; padding: clamp(17px, 3vw, 31px); background: var(--surface); }
   .card-kicker { display: flex; align-items: center; gap: 7px; color: var(--accent-dark); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
   .card-kicker span { margin-left: auto; background: #f7e9e1; border-radius: 99px; padding: 3px 8px; letter-spacing: 0; }
-  .dining-card h3 { margin-top: 12px; font-size: clamp(23px, 3.1vw, 38px); letter-spacing: -.045em; line-height: 1.25; }
+  .dining-card > h2 { margin-top: 12px; font-size: clamp(23px, 3.1vw, 38px); letter-spacing: -.045em; line-height: 1.25; }
   .card-english { font-weight: 700; margin-top: 3px; }
   .card-korean { margin-top: 14px; font-size: clamp(15px, 1.6vw, 19px); font-weight: 600; line-height: 1.5; }
   .card-translation { font-size: 12px; color: var(--muted); margin-top: 3px; }
   .card-ingredients { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
   .card-ingredients > div { border-radius: 7px; background: #f8ede8; padding: 10px 12px; font-size: 12px; }
   .card-ingredients > .alternative-list { background: #eaf2ec; }
-  .card-ingredients h4 { display: grid; font-size: 14px; }
-  .card-ingredients h4 small { font-size: 11px; color: var(--muted); }
+  .ingredient-title { font: inherit; font-weight: bold; }
+  .card-ingredients .ingredient-title { display: grid; font-size: 14px; }
+  .card-ingredients .ingredient-title small { font-size: 11px; color: var(--muted); }
   .card-ingredients ul { margin: 6px 0 0; padding-left: 14px; }
   .card-ingredients li { margin-block: 3px; }
   .card-ingredients li span { color: var(--muted); }
@@ -172,7 +173,7 @@
   [data-copy-result="failed"] { color: var(--unsafe); border-color: var(--unsafe); }
 
   .label-guide { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 20px; padding: clamp(16px, 3vw, 26px); border: 1px solid #e3cfb9; border-radius: 11px; background: #f7ebdc; margin-bottom: 16px; }
-  .label-guide h3 { margin-block: 6px; font-size: 23px; font-weight: 800; letter-spacing: -.04em; }
+  .label-guide h2 { margin-block: 6px; font-size: 23px; font-weight: 800; letter-spacing: -.04em; }
   .label-guide p:not(.eyebrow) { color: var(--muted); font-size: 14px; }
   .label-intro p + p { margin-top: 7px; }
   .sample-label { display: grid; gap: 6px; padding: 14px; border: 1px dashed #866e58; border-radius: 6px; background: #fffdfa; }
@@ -188,9 +189,11 @@
   .label-terms dt { color: var(--accent-dark); font-weight: 700; }
   .label-terms dd { margin: 0; color: var(--muted); }
   .watch-out { margin-block: 0 16px; }
+  .watch-out h2, .meal-plan h2 { font-size: 1.17em; }
   .watch-out ul { margin-block: 6px 0; padding-left: 20px; }
   .meal-plan { margin-top: 25px; }
   .meal-plan > p { margin: 6px 0 12px; color: var(--muted); }
+  .meal-plan .guide-card h3 { font: inherit; font-weight: bold; letter-spacing: inherit; }
   .phrase { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
   .phrase p { font-size: 13px; }
   .phrase .romanized { color: var(--muted); font-size: 12px; margin-block: 4px; }
@@ -202,6 +205,7 @@
   .site-header nav a[aria-current="page"] { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 5px; }
   .footer-links { display: flex; flex-wrap: wrap; gap: 14px; }
   .dishes-essentials { padding-top: 30px; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
   #main-content:focus { outline: none; }
 
   .finder { padding-block: clamp(24px, 4vw, 48px) 25px; }
@@ -334,7 +338,7 @@
     #root > :not(main), main > :not(.card-section), .card-section .sections-split > :not(.print-card), .server-mode { display: none !important; }
     .card-section, .sections-split { display: block; width: auto; margin: 0; padding: 0; border: 0; background: #fff; }
     .dining-card { border-color: #666; break-inside: avoid; padding: 6mm; }
-    .dining-card h3 { font-size: 24pt; }
+    .dining-card > h2 { font-size: 24pt; }
     .card-korean { font-size: 13pt; }
     .card-ingredients { grid-template-columns: 1fr 1fr; }
     .card-ingredients > div { border: 1px solid #aaa; }
