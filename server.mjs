@@ -3,6 +3,9 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { extname, resolve, sep } from 'node:path';
+import { Readable } from 'node:stream';
+import { createMemoryStore, handleApi } from './src/api.mjs';
+import { isPage, normalizePath } from './src/routes.ts';
 
 const types = {
   '.css': 'text/css; charset=utf-8',
@@ -16,9 +19,42 @@ const types = {
 };
 const dist = fileURLToPath(new URL('./dist/', import.meta.url));
 
-export function createStaticServer(directory = dist) {
+export function createLocalApiHandler({ adminEmail = process.env.ADMIN_EMAIL, adminToken = process.env.ADMIN_TOKEN || 'dev-admin-token' } = {}) {
+  const store = createMemoryStore();
+  const env = { ADMIN_EMAIL: adminEmail, ADMIN_TOKEN: adminToken };
+  return async (req, res, next) => {
+    let url;
+    try {
+      url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
+      try {
+        const canHaveBody = req.method !== 'GET' && req.method !== 'HEAD';
+        const request = new Request(url, {
+          method: req.method, headers: req.headers,
+          ...(canHaveBody && (req.headers['content-length'] > 0 || req.headers['transfer-encoding'])
+            ? { body: Readable.toWeb(req), duplex: 'half' } : {}),
+        });
+        const response = await handleApi(request, store, env, { local: true });
+        res.writeHead(response.status, Object.fromEntries(response.headers));
+        res.end(response.body ? Buffer.from(await response.arrayBuffer()) : undefined);
+      } catch {
+        if (!res.headersSent) res.writeHead(500).end();
+        else res.destroy();
+      }
+      return;
+    }
+    next(url);
+  };
+}
+
+export function createStaticServer(directory = dist, options) {
   const root = resolve(directory);
-  return createServer(async (req, res) => {
+  const api = createLocalApiHandler(options);
+  return createServer((req, res) => api(req, res, async (url) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { Allow: 'GET, HEAD' }).end();
       return;
@@ -26,7 +62,7 @@ export function createStaticServer(directory = dist) {
 
     let path;
     try {
-      path = resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
+      path = resolve(root, '.' + decodeURIComponent(url.pathname));
     } catch {
       res.writeHead(400).end();
       return;
@@ -38,7 +74,14 @@ export function createStaticServer(directory = dist) {
 
     try {
       let status = 200;
-      if (path === root) path = resolve(root, 'index.html');
+      const page = normalizePath(url.pathname);
+      if (isPage(page)) {
+        const pageFile = resolve(root, '.' + page + '.html');
+        path = page !== '/' && (await stat(pageFile).catch(() => null))?.isFile() ? pageFile : resolve(root, 'index.html');
+      } else if (path === resolve(root, '_worker.js')) {
+        res.writeHead(404).end();
+        return;
+      }
       let info = await stat(path).catch(() => null);
       if (!info?.isFile()) {
         status = 404;
@@ -82,10 +125,10 @@ export function createStaticServer(directory = dist) {
       if (!res.headersSent) res.writeHead(500).end();
       else res.destroy();
     }
-  });
+  }));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4173);
-  createStaticServer().listen(port, '0.0.0.0', () => console.log(`Gluten-Free Korea listening on port ${port}`));
+  createStaticServer().listen(port, '127.0.0.1', () => console.log(`Gluten-Free Korea listening on port ${port}`));
 }

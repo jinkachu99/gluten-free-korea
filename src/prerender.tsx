@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { App } from './main.tsx';
+import type { Page } from './routes.ts';
 
-export function renderGuide() {
-  return renderToString(<StrictMode><App /></StrictMode>);
+export function renderGuide(page: Page) {
+  return renderToString(<StrictMode><App initialPage={page} /></StrictMode>);
 }

@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { categories, statuses, type Category, type Dish, type Status } from './data/dishes.ts';
-import { areas, safetyLevels } from './data/places.ts';
 import { alternatives, audiences, cardClosing, cardIntros, cardModes, essentials, ingredients, phrases, travelTips, type Audience, type CardMode } from './data/travel.ts';
 import { convenienceWarnings, groceryTypes, labelTerms, mealPlan, storeTypes } from './data/grocery.ts';
-import { copyText, filterDishes, filterGroceries, filterPlaces, koreanCardText } from './guide.ts';
+import { copyText, filterDishes, filterGroceries, koreanCardText } from './guide.ts';
+import { Finder } from './finder.tsx';
+import { Navigation, PageLink } from './links.tsx';
+import { isPage, normalizePath, pages, titles, type Page } from './routes.ts';
+import { SubmitPage } from './submit.tsx';
+import { ReviewPage } from './review.tsx';
 
 const icons = {
   arrow: 'M4 12h15m-6-6 6 6-6 6',
@@ -28,15 +32,13 @@ function Icon({ name }: { name: keyof typeof icons }) {
   return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>;
 }
 
-const nav = [
-  ['card', 'Korean Dining Card'], ['dishes', 'Dishes & Sauces'], ['places', 'Restaurants'], ['grocery', 'Convenience & Grocery'], ['tips', 'Phrases & Tips'],
-];
+const nav = pages.filter((page) => page !== '/review');
 
 function Brand() {
-  return <a className="brand" href="#top"><img src="/favicon.svg" width="36" height="36" alt="" /><span>GF Korea<small>THE TRAVEL GUIDE</small></span></a>;
+  return <PageLink className="brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="" /><span>GF Korea<small>THE TRAVEL GUIDE</small></span></PageLink>;
 }
 
-function Header() {
+function Header({ page }: { page: string }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -56,32 +58,15 @@ function Header() {
       <Brand />
       <button ref={toggle} type="button" className="menu-button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="site-nav" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button>
       {open && <div className="nav-backdrop" aria-hidden="true" onClick={() => { setOpen(false); toggle.current?.focus(); }} />}
-      <nav id="site-nav" className={open ? 'open' : undefined} aria-label="Guide sections">
-        {nav.map(([id, title]) => <a href={'#' + id} key={id} onClick={() => setOpen(false)}>{title}</a>)}
+      <nav id="site-nav" className={open ? 'open' : undefined} aria-label="Guide pages">
+        {nav.map((path) => <PageLink href={path} key={path} aria-current={path === page ? 'page' : undefined} onClick={() => setOpen(false)}>{path === '/' ? 'Map & Restaurants' : titles[path]}</PageLink>)}
       </nav>
     </div>
   </header>;
 }
 
-function Hero() {
-  return <div className="wrap">
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-copy">
-        <p className="eyebrow hero-tag"><span /> A PRACTICAL TRAVEL GUIDE</p>
-        <h1 id="hero-title">Eat Safely in Korea,<br /><em>Gluten-Free.</em></h1>
-        <p className="hero-intro">From sizzling barbecue to corner-store snacks, know what to order, what to ask, and what to skip.</p>
-        <div className="actions">
-          <a className="button primary" href="#card"><Icon name="card" /> Open the Korean Dining Card</a>
-          <a className="button secondary" href="#dishes"><Icon name="down" /> Check dishes and sauces</a>
-          <a className="button secondary" href="#places"><Icon name="pin" /> Find GF Restaurants</a>
-        </div>
-        <p className="hero-note">For gluten avoidance, not a wheat-allergy card. Ask staff to confirm all ingredients and preparation.</p>
-      </div>
-      <figure className="hero-visual">
-        <img src="/hero.svg" width="550" height="352" alt="Illustration of a bowl of bibimbap with colorful toppings and chopsticks" />
-        <figcaption><span>AT THE TABLE</span><span lang="ko">한국에서 글루텐 프리</span></figcaption>
-      </figure>
-    </section>
+function Essentials() {
+  return <div className="wrap dishes-essentials">
     <section className="essentials" aria-labelledby="essentials-title">
       <div className="essentials-heading"><h2 id="essentials-title">Korea GF Essentials</h2><span>THREE THINGS TO KNOW BEFORE YOU ORDER</span></div>
       <div className="grid three">
@@ -267,43 +252,11 @@ function Dishes() {
       <SelectFilter label="Category" options={categories} selected={category} onChange={(value) => { setCategory(value); setLimit(dishPage); }} />
     </div>
     <Pills label="Dish safety" labels={{ Safe: 'Usually GF — confirm' }} options={statuses} selected={status} onChange={(value) => { setStatus(value); setLimit(dishPage); }} />
-    {snackSearch && <p className="inline-notice">Looking for packaged snacks? <a href="#grocery">See Convenience & Grocery</a> for rice crackers, chips and label tips.</p>}
+    {snackSearch && <p className="inline-notice">Looking for packaged snacks? <PageLink href="/grocery">See Grocery & Labels</PageLink> for rice crackers, chips and label tips.</p>}
     <p className="result-count" aria-live="polite">Showing {shown.length} of {results.length} {results.length === 1 ? 'dish' : 'dishes'}</p>
     {shown.length ? <div className="grid three">{shown.map((dish) => <DishCard dish={dish} key={dish.name} />)}</div>
       : <div className="empty"><p>No dishes match. Try a different search or reset your filters.</p><button type="button" className="button secondary" onClick={() => { setQuery(''); setStatus('All'); setCategory('All'); setLimit(dishPage); }}>Reset dish filters</button></div>}
     {shown.length < results.length && <button type="button" className="button secondary more" onClick={() => setLimit(limit + dishPage)}><Icon name="down" /> Show more dishes</button>}
-  </div></section>;
-}
-
-function Places() {
-  const [area, setArea] = useState<typeof areas[number] | 'All'>('All');
-  const [safety, setSafety] = useState<typeof safetyLevels[number] | 'All'>('All');
-  const results = filterPlaces(area, safety);
-
-  return <section id="places" className="section tinted"><div className="wrap">
-    <SectionHeading number="03" label="SAVE TO YOUR MAP" title="Restaurants & Cafes">
-      <strong>Dedicated gluten-free</strong> means sources describe an entirely gluten-free kitchen or menu. <strong>Gluten-free options</strong> means a shared kitchen or ingredients that need extra checking. Practices change; always show the <a href="#card">Korean Dining Card</a> before ordering.
-    </SectionHeading>
-    <div className="filter-bar places-filter">
-      <SelectFilter label="Area" options={areas} selected={area} onChange={setArea} />
-      <Pills label="Restaurant safety" labels={{ 'Dedicated GF': 'Dedicated gluten-free', 'GF-Friendly': 'Gluten-free options' }} options={safetyLevels} selected={safety} onChange={setSafety} />
-    </div>
-    <p className="result-count" aria-live="polite">{results.length} {results.length === 1 ? 'place' : 'places'}</p>
-    {results.length ? <div className="grid three">{results.map((place) => <article className="guide-card place-card" key={place.name}>
-      <div className="card-meta"><span className={'badge ' + (place.safety === 'Dedicated GF' ? 'safe' : 'caution')}>{place.safety === 'Dedicated GF' ? 'Dedicated gluten-free' : 'Gluten-free options'}</span><span>{place.type}</span></div>
-      <h3>{place.name}</h3>
-      <p lang="ko" className="local-name">{place.korean}</p>
-      <p className="local-name location"><Icon name="pin" />{place.neighborhood}</p>
-      <p><b>What to order:</b> {place.order}.</p><p>{place.note}</p>
-      <p><b>Hours:</b> {place.hours ?? 'Check Naver Map for current hours and closed days.'}</p>
-      {place.reservation && <p><b>Reservations:</b> {place.reservation}</p>}
-      <div className="place-actions">
-        <CopyButton value={place.mapTerm} label="Copy Naver Map Search" className="button secondary compact" />
-        <a className="button secondary compact" href={'https://map.naver.com/p/search/' + encodeURIComponent(place.mapTerm)}><Icon name="map" /> Open in Naver Map</a>
-      </div>
-      <p className="map-hint">If you copy the Korean name, paste it into Naver Map and check the address and hours.</p>
-      <a href={place.source.url} className="text-link place-source">{place.source.label}</a>
-    </article>)}</div> : <div className="empty"><p>No places are listed for this area and safety filter. This does not mean there are no gluten-free choices nearby.</p><button type="button" className="button secondary" onClick={() => { setArea('All'); setSafety('All'); }}>Reset restaurant filters</button></div>}
   </div></section>;
 }
 
@@ -358,29 +311,56 @@ function Tips() {
       <div><h3 lang="ko">{korean}</h3><p className="romanized">{romanized}</p><p>{english}</p></div>
       <CopyButton value={korean} description={'Copy: ' + english} className="phrase-copy" />
     </article>)}</div>
+    <div className="grid two travel-tips">
+      <IngredientList title="Ingredients to watch for" subtitle="Avoid" items={ingredients} className="guide-card" />
+      <IngredientList title="Foods to ask about instead" subtitle="Alternatives" items={alternatives} className="guide-card" />
+    </div>
     <div className="grid three travel-tips">{travelTips.map((tip) => <article className="guide-card" key={tip.name}>
       <h3>{'href' in tip ? <a className="text-link" href={tip.href}>{tip.name}</a> : tip.name}</h3><p>{tip.note}</p>
     </article>)}</div>
   </div></section>;
 }
 
-export function App() {
-  return <>
+export function App({ initialPage = '/' }: { initialPage?: string }) {
+  const [page, setPage] = useState(initialPage);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    function onPopState() { setPage(normalizePath(window.location.pathname)); }
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  useEffect(() => {
+    document.title = (isPage(page) ? titles[page] : 'Page not found') + ' | Gluten-Free Korea';
+  }, [page]);
+  function navigate(path: string) {
+    if (window.location.pathname !== path || window.location.hash) window.history.pushState(null, '', path);
+    setPage(path);
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }
+  const content: Record<Page, ReactNode> = {
+    '/': <Finder CopyButton={CopyButton} />,
+    '/dining-card': <CardSection />,
+    '/dishes': <><Essentials /><Dishes /></>,
+    '/grocery': <Grocery />,
+    '/phrases': <Tips />,
+    '/submit': <SubmitPage />,
+    '/review': <ReviewPage />,
+  };
+  return <Navigation.Provider value={navigate}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <div id="top" />
-    <Header />
-    <main id="main-content">
-      <Hero />
-      <CardSection />
-      <Dishes />
-      <Places />
-      <Grocery />
-      <Tips />
+    <Header key={page} page={page} />
+    <main id="main-content" ref={main} tabIndex={-1}>
+      {isPage(page) ? content[page] : <div className="section wrap"><h1>Page not found</h1><PageLink href="/">Back to the map</PageLink></div>}
     </main>
     <footer className="site-footer"><div className="wrap footer-inner">
       <Brand />
       <p>For travelers in South Korea. Confirm ingredients and prep every time.</p>
-      <a className="text-link" href="https://github.com/jinkachu99/gluten-free-korea/issues/new">Report an error or update</a>
+      <div className="footer-links">
+        <a className="text-link" href="https://github.com/jinkachu99/gluten-free-korea/issues/new">Report an error or update</a>
+        <PageLink className="text-link" href="/review" aria-current={page === '/review' ? 'page' : undefined}>Owner review</PageLink>
+      </div>
     </div></footer>
-  </>;
+  </Navigation.Provider>;
 }

@@ -1,10 +1,7 @@
 import { alternatives, cardClosing, cardIntros, cardModes, ingredients, type Audience, type CardMode } from './data/travel.ts';
 import { dishes, type Category, type Status } from './data/dishes.ts';
-import { areas, places, safetyLevels } from './data/places.ts';
+import { places, type Place } from './data/places.ts';
 import { groceries, groceryTypes, storeTypes } from './data/grocery.ts';
-
-type Area = typeof areas[number];
-type Safety = typeof safetyLevels[number];
 
 export function filterDishes(query: string, status: Status | 'All', category: Category | 'All') {
   const terms = query.toLowerCase().normalize('NFKC').trim().split(/\s+/).filter(Boolean);
@@ -16,8 +13,20 @@ export function filterDishes(query: string, status: Status | 'All', category: Ca
   });
 }
 
-export function filterPlaces(area: Area | 'All', safety: Safety | 'All') {
-  return places.filter((place) => (area === 'All' || place.area === area) && (safety === 'All' || place.safety === safety));
+export function filterPlaces(area: Place['area'] | 'All', safety: Place['safety'] | 'All',
+  type: Place['type'] | 'All' = 'All', query = '', list: Place[] = places) {
+  const terms = query.toLowerCase().normalize('NFKC').trim().split(/\s+/).filter(Boolean);
+  return list.filter((place) => {
+    const text = [place.name, place.korean, place.mapTerm, place.area, place.neighborhood, place.order].join(' ').toLowerCase().normalize('NFKC');
+    return (area === 'All' || place.area === area) && (safety === 'All' || place.safety === safety) &&
+      (type === 'All' || place.type === type) && terms.every((term) => text.includes(term));
+  });
+}
+
+export function mergePlaces(curated: Place[], community: Place[]) {
+  const combined = new Map(curated.map((place) => [place.id, place]));
+  for (const place of community) if (!combined.has(place.id)) combined.set(place.id, place);
+  return [...combined.values()];
 }
 
 export function filterGroceries(store: typeof storeTypes[number] | 'All', type: typeof groceryTypes[number] | 'All') {
