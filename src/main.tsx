@@ -87,6 +87,30 @@ function SectionHeading({ number, label, title, children }: { number: string; la
   </div>;
 }
 
+function copyWithSelection(value: string) {
+  const focused = document.activeElement;
+  const selection = document.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : undefined;
+  const field = document.createElement('textarea');
+  field.value = value;
+  field.readOnly = true;
+  field.tabIndex = -1;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;font-size:16px;';
+  document.body.append(field);
+  try {
+    field.focus({ preventScroll: true });
+    field.select();
+    return document.execCommand('copy');
+  } finally {
+    field.remove();
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+    if (range && selection) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+}
+
 function CopyButton({ value, label = 'Copy', description, className = 'button secondary' }: { value: string; label?: string; description?: string; className?: string }) {
   const [result, setResult] = useState<'idle' | 'copied' | 'failed'>('idle');
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -94,7 +118,7 @@ function CopyButton({ value, label = 'Copy', description, className = 'button se
 
   async function copy() {
     clearTimeout(timeout.current);
-    setResult(await copyText(value, navigator.clipboard) ? 'copied' : 'failed');
+    setResult(await copyText(value, navigator.clipboard, copyWithSelection) ? 'copied' : 'failed');
     timeout.current = setTimeout(() => setResult('idle'), 3000);
   }
 

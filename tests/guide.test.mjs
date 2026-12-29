@@ -41,3 +41,15 @@ test('copy reports clipboard success, unavailability and rejection', async () =>
   assert.equal(await copyText('생수', undefined), false);
   assert.equal(await copyText('생수', { async writeText() { throw new Error('Access denied'); } }), false);
 });
+
+test('copy uses selection only when the Clipboard API is unavailable or rejects', async () => {
+  const rejected = { async writeText() { throw new Error('Access denied'); } };
+  const copied = [];
+  const fallback = (value) => { copied.push(value); return true; };
+  assert.equal(await copyText('생수', { async writeText() {} }, fallback), true);
+  assert.equal(await copyText('소금', undefined, fallback), true);
+  assert.equal(await copyText('보리차', rejected, fallback), true);
+  assert.deepEqual(copied, ['소금', '보리차']);
+  assert.equal(await copyText('밀', rejected, () => false), false);
+  assert.equal(await copyText('보리', undefined, () => { throw new Error('Copy disabled'); }), false);
+});

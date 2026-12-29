@@ -25,11 +25,18 @@ export function koreanCardText(mode: CardMode) {
     '대신 먹을 수 있는 음식: ' + alternatives.map(([term]) => term).join(', '), cardClosing].join('\n\n');
 }
 
-export async function copyText(text: string, clipboard: Pick<Clipboard, 'writeText'> | undefined) {
+export async function copyText(text: string, clipboard: Pick<Clipboard, 'writeText'> | undefined, fallback?: (value: string) => boolean) {
+  if (clipboard) {
+    try {
+      await clipboard.writeText(text);
+      return true;
+    } catch {
+      // The Clipboard API can be blocked even when present.
+    }
+  }
+
   try {
-    if (!clipboard) return false;
-    await clipboard.writeText(text);
-    return true;
+    return fallback?.(text) ?? false;
   } catch {
     return false;
   }
