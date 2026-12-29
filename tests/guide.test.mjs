@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { areas } from '../src/data/places.ts';
-import { copyText, filterDishes, filterGroceries, filterPlaces, koreanCardText } from '../src/guide.ts';
+import { areas, places } from '../src/data/places.ts';
+import { copyText, filterDishes, filterGroceries, filterPlaces, koreanCardText, mergePlaces } from '../src/guide.ts';
 
 test('dish search matches English, Hangul and romanization and combines filters', () => {
   for (const query of [' Pork belly ', '삼겹살', ' SAMGYEOPSAL ']) {
@@ -20,6 +20,25 @@ test('venue filters combine area and safety and can return no places', () => {
   assert.ok(dedicatedMapo.length > 0);
   assert.ok(dedicatedMapo.every((place) => place.area === 'Seoul - Hongdae/Mapo' && place.safety === 'Dedicated GF'));
   assert.deepEqual(filterPlaces('Jeju', 'Dedicated GF'), []);
+});
+
+test('all 14 curated places have unique slugs and mapped coordinates in Korea', () => {
+  assert.equal(places.length, 14);
+  assert.equal(new Set(places.map(({ id }) => id)).size, places.length);
+  for (const { id, lat, lng } of places) {
+    assert.match(id, /^[a-z\d]+(?:-[a-z\d]+)*$/);
+    assert.ok(lat > 33 && lat < 39 && lng > 125 && lng < 130, id);
+  }
+});
+
+test('venue search combines text and type and de-duplicates community listings', () => {
+  assert.deepEqual(filterPlaces('All', 'All', 'Bakery / cafe', '  앙베어베이크 연남동 ').map(({ id }) => id), ['angbearbake']);
+  assert.deepEqual(filterPlaces('All', 'All', 'Meal / brunch', '앙베어베이크'), []);
+  const community = { ...places[0], id: 'community-new', name: 'New Cafe', community: true };
+  const merged = mergePlaces(places, [{ ...places[0], name: 'Duplicate' }, community, community]);
+  assert.equal(merged.length, places.length + 1);
+  assert.equal(merged[0], places[0]);
+  assert.deepEqual(filterPlaces('All', 'All', 'All', 'ＮＥＷ cafe', merged), [community]);
 });
 
 test('dish search also matches ingredient names in Korean and English', () => {
